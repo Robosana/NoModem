@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lte_monitor.h"
 #include "sdkconfig.h"
 
 #ifdef __cplusplus
@@ -66,6 +67,9 @@ enum lte_ue_state {
 
 /* Trace callback, printf style: level 0 normal, 1 error; fmt carries its own "\n". */
 typedef void (*lte_ue_trace_fn)(void *arg, int level, const char *fmt, ...);
+
+/* Control-plane observation callback (Rayhunter-style monitoring). Runs on the radio task; keep it short. */
+typedef void (*lte_ue_monitor_fn)(void *arg, const struct lte_monitor_observation *observation);
 
 /* Start settings; LTE_UE_CONFIG_DEFAULT fills menuconfig's board values ("LTE cell and board"). */
 struct lte_ue_config {
@@ -124,6 +128,10 @@ lte_ue_err_t lte_ue_disconnect(lte_ue_t *ue);
 
 /* Copy the current state and how the last sign-in ended into *out. */
 void lte_ue_status(const lte_ue_t *ue, struct lte_ue_status *out);
+
+/* Observe this UE's RRC/NAS control plane (no user traffic). NULL stops observation. Not while a call runs:
+ * returns INVALID_ARGUMENT, RADIO_BUSY, or OK. */
+lte_ue_err_t lte_ue_set_monitor(lte_ue_t *ue, lte_ue_monitor_fn monitor, void *arg);
 
 /* One short sentence for err; never NULL. */
 const char *lte_ue_err_text(lte_ue_err_t err);

@@ -54,6 +54,9 @@ int s3_softsim_authenticate(const struct s3_softsim_profile *profile,
 enum s3_lte_emm_type {
 	S3_LTE_EMM_ATTACH_ACCEPT = 0x42,
 	S3_LTE_EMM_ATTACH_REJECT = 0x44,
+	S3_LTE_EMM_DETACH_REQUEST = 0x45,
+	S3_LTE_EMM_TAU_REJECT = 0x4b,
+	S3_LTE_EMM_SERVICE_REJECT = 0x4e,
 	S3_LTE_EMM_AUTHENTICATION_REQUEST = 0x52,
 	S3_LTE_EMM_AUTHENTICATION_RESPONSE = 0x53,
 	S3_LTE_EMM_AUTHENTICATION_REJECT = 0x54,
@@ -122,8 +125,9 @@ struct s3_lte_nas_dl {
 	const uint8_t *rand;	/* Authentication Request: 16 bytes. */
 	const uint8_t *autn;	/* Authentication Request: 16 bytes. */
 	uint8_t eea, eia;	/* Selected NAS security algorithms. */
-	uint8_t smc_ksi;	/* NAS key set identifier of the SMC. */
+	uint8_t smc_ksi;		/* NAS key set identifier of the SMC. */
 	uint8_t imeisv_request;	/* IMEISV request IE value (1: requested). */
+	uint8_t identity_type;	/* Identity Request: 1 IMSI, 2 IMEI, 3 IMEISV, 4 TMSI, 5 TMGI, 6 GUTI. */
 	const uint8_t *ue_caps;	/* Replayed UE security capabilities (EEA, EIA first). */
 	uint8_t sqn;		/* NAS sequence number of a protected message. */
 	uint8_t integrity;	/* enum s3_lte_nas_integrity */
@@ -239,6 +243,7 @@ struct s3_lte_srb1_event {
 	uint8_t check;		/* PDCP MAC-I: enum s3_lte_nas_integrity */
 	uint8_t eea, eia;	/* RRC SecurityModeCommand algorithms */
 	uint8_t info;		/* Reconfiguration: S3_LTE_RECONF_* bits; enquiry: RAT mask */
+	uint8_t redirect;	/* RRCConnectionRelease: enum s3_lte_redirect */
 	uint8_t nas;		/* NAS PDUs carried (1, or the reconfiguration's list count) */
 	uint8_t reply;		/* enum s3_lte_srb_reply of the reply PDU */
 	uint8_t followup;	/* enum s3_lte_srb_reply waiting in s3_lte_srb1_followup() */

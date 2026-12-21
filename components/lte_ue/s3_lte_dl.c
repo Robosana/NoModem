@@ -427,6 +427,34 @@ static int dl_dcch_header(struct bit_reader *in, unsigned message, uint8_t *tran
 	return in->truncated ? -EBADMSG : 0;
 }
 
+int s3_lte_rrc_connection_release(const uint8_t *rrc, size_t size, struct s3_lte_rrc_release *release)
+{
+	if (!rrc || !release) return -EINVAL;
+	struct bit_reader in = {.bytes = rrc, .bits = size * 8};
+	*release = (struct s3_lte_rrc_release){0};
+	int rc = dl_dcch_header(&in, S3_LTE_RRC_DL_CONNECTION_RELEASE, &release->transaction);
+	if (rc) return rc;
+	if (read_bits(&in, 2)) return in.truncated ? -EBADMSG : -ENOTSUP; /* c1: r8, spares */
+	const unsigned optional = read_bits(&in, 3);
+	release->cause = read_bits(&in, 2);
+	if (in.truncated) return -EBADMSG;
+	if (!(optional & 4)) return 0; /* redirectedCarrierInfo absent */
+	if (read_bits(&in, 1)) { /* extended choice: not one of the root RATs */
+		release->redirect = S3_LTE_REDIRECT_OTHER;
+		return in.truncated ? -EBADMSG : 0;
+	}
+	switch (read_bits(&in, 3)) {
+	case 0: release->redirect = S3_LTE_REDIRECT_EUTRA; break;
+	case 1: release->redirect = S3_LTE_REDIRECT_GERAN; break;
+	case 2:
+	case 3: release->redirect = S3_LTE_REDIRECT_UTRA; break;
+	case 4:
+	case 5: release->redirect = S3_LTE_REDIRECT_CDMA2000; break;
+	default: release->redirect = S3_LTE_REDIRECT_OTHER; break;
+	}
+	return in.truncated ? -EBADMSG : 0;
+}
+
 int s3_lte_rrc_security_mode_command(const uint8_t *rrc, size_t size, struct s3_lte_rrc_smc *smc)
 {
 	if (!rrc || !smc) return -EINVAL;

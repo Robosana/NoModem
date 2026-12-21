@@ -122,6 +122,15 @@ void lte_ue_status(const lte_ue_t *ue, struct lte_ue_status *out)
 	out->state = ue->state;
 }
 
+lte_ue_err_t lte_ue_set_monitor(lte_ue_t *ue, lte_ue_monitor_fn monitor, void *arg)
+{
+	if (!ue) return LTE_UE_ERR_INVALID_ARGUMENT;
+	if (ue->busy) return LTE_UE_ERR_RADIO_BUSY;
+	ue->monitor = monitor;
+	ue->monitor_arg = arg;
+	return LTE_UE_OK;
+}
+
 /* One attempt */
 
 void lte_facts_session(struct lte_ue *ue, bool listen)

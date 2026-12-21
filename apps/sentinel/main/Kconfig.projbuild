@@ -1,0 +1,11 @@
+menu "NoModem Sentinel"
+
+    config SENTINEL_HOME_PLMN
+        string "Home PLMN as MCC-MNC (empty: unknown)"
+        default ""
+        help
+            Used by the identity-request heuristic: a disconnect after an identity request without
+            authentication is High on this PLMN, Low otherwise (possible roaming false positive).
+            Example: 310-260. Empty means unknown and keeps the lower severity.
+
+endmenu

@@ -428,6 +428,107 @@ static void rach_dl_nas_event(struct rach_dl_state *dl, const struct s3_lte_nas_
 	};
 }
 
+static struct lte_monitor_observation monitor_obs(uint8_t type)
+{
+	return (struct lte_monitor_observation){
+		.type = type, .eea = 0xff, .eia = 0xff, .mcc = UINT16_MAX,
+	};
+}
+
+static uint8_t monitor_redirect(uint8_t redirect)
+{
+	switch (redirect) {
+	case S3_LTE_REDIRECT_NONE: return LTE_MONITOR_REDIRECT_NONE;
+	case S3_LTE_REDIRECT_EUTRA: return LTE_MONITOR_REDIRECT_EUTRA;
+	case S3_LTE_REDIRECT_GERAN: return LTE_MONITOR_REDIRECT_GERAN;
+	case S3_LTE_REDIRECT_UTRA: return LTE_MONITOR_REDIRECT_UTRA;
+	case S3_LTE_REDIRECT_CDMA2000: return LTE_MONITOR_REDIRECT_OTHER;
+	default: return LTE_MONITOR_REDIRECT_OTHER;
+	}
+}
+
+/* One received RRC/NAS control message, as an observation for the monitor callback. */
+static void monitor_received(struct lte_ue *ue, const struct s3_lte_srb1_event *ev,
+			     const struct s3_lte_nas_dl *msg, uint8_t auth, int reply)
+{
+	if (!ue->monitor) return;
+	struct lte_monitor_observation obs = monitor_obs(0);
+	bool have = true;
+	switch (ev->rrc) {
+	case S3_LTE_RRC_DL_SECURITY_MODE_COMMAND:
+		obs.type = LTE_MONITOR_OBS_RRC_SECURITY_MODE_COMMAND;
+		obs.eea = ev->eea;
+		obs.eia = ev->eia;
+		break;
+	case S3_LTE_RRC_DL_CONNECTION_RECONFIGURATION:
+		obs.type = LTE_MONITOR_OBS_RRC_CONNECTION_RECONFIGURATION;
+		break;
+	case S3_LTE_RRC_DL_CONNECTION_RELEASE:
+		obs.type = LTE_MONITOR_OBS_RRC_CONNECTION_RELEASE;
+		obs.redirect = monitor_redirect(ev->redirect);
+		break;
+	default:
+		have = false;
+		break;
+	}
+	if (have) lte_ue_monitor_emit(ue, &obs);
+
+	if (ev->nas) {
+		obs = monitor_obs(LTE_MONITOR_OBS_NAS_OTHER);
+		switch (msg->type) {
+		case S3_LTE_EMM_IDENTITY_REQUEST:
+			obs.type = LTE_MONITOR_OBS_NAS_IDENTITY_REQUEST;
+			obs.identity_type = msg->identity_type;
+			break;
+		case S3_LTE_EMM_AUTHENTICATION_REQUEST:
+			obs.type = LTE_MONITOR_OBS_NAS_AUTHENTICATION_REQUEST;
+			break;
+		case S3_LTE_EMM_SECURITY_MODE_COMMAND:
+			obs.type = LTE_MONITOR_OBS_NAS_SECURITY_MODE_COMMAND;
+			obs.eea = msg->eea;
+			obs.eia = msg->eia;
+			obs.integrity = msg->integrity;
+			break;
+		case S3_LTE_EMM_ATTACH_ACCEPT:
+			obs.type = LTE_MONITOR_OBS_NAS_ATTACH_ACCEPT;
+			break;
+		case S3_LTE_EMM_ATTACH_REJECT:
+			obs.type = LTE_MONITOR_OBS_NAS_ATTACH_REJECT;
+			obs.cause = msg->cause;
+			break;
+		case S3_LTE_EMM_SERVICE_REJECT:
+			obs.type = LTE_MONITOR_OBS_NAS_SERVICE_REJECT;
+			obs.cause = msg->cause;
+			break;
+		case S3_LTE_EMM_DETACH_REQUEST:
+			obs.type = LTE_MONITOR_OBS_NAS_DETACH_REQUEST;
+			break;
+		case S3_LTE_EMM_TAU_REJECT:
+			obs.type = LTE_MONITOR_OBS_NAS_TAU_REJECT;
+			obs.cause = msg->cause;
+			break;
+		case S3_LTE_ESM_PDN_CONNECTIVITY_REJECT:
+			obs.type = LTE_MONITOR_OBS_NAS_PDN_CONNECTIVITY_REJECT;
+			obs.cause = msg->cause;
+			break;
+		default:
+			break;
+		}
+		lte_ue_monitor_emit(ue, &obs);
+	}
+
+	/* The reply this UE just made: the state machine's positive authentication/attach evidence. */
+	if (reply > 0 && msg->type == S3_LTE_EMM_AUTHENTICATION_REQUEST && auth == S3_LTE_NAS_AUTH_OK) {
+		obs = monitor_obs(LTE_MONITOR_OBS_NAS_AUTHENTICATION_RESPONSE);
+		obs.local = 1;
+		lte_ue_monitor_emit(ue, &obs);
+	} else if (reply > 0 && auth == S3_LTE_NAS_ATTACH_COMPLETE) {
+		obs = monitor_obs(LTE_MONITOR_OBS_NAS_ATTACH_COMPLETE);
+		obs.local = 1;
+		lte_ue_monitor_emit(ue, &obs);
+	}
+}
+
 /* Capture and decode C-RNTI subframes until after_msg4 end, or until a NAS PDU waits (stop_on_nas).
  * Each capture's CP lock corrects msg4_cycle. Nothing may be staged for transmission. */
 static SDR_NOINLINE void rach_dl_status(struct lte_ue *ue, struct rach_setup_uplink *setup,
@@ -1150,6 +1251,21 @@ SDR_NOINLINE void rach_dl_session(struct lte_ue *ue, struct rach_setup_uplink *s
 	hold_sr.other = 0;
 	hold_sr.last_sent = false;
 	dl->run_count = 1;
+	/* Monitoring context: the SIB1's PLMN and this UE's attach attempt (no user traffic). */
+	{
+		struct lte_monitor_observation obs = monitor_obs(LTE_MONITOR_OBS_CELL_INFO);
+		if (ue->serving_plmn.valid) {
+			obs.mcc = ue->serving_plmn.mcc;
+			obs.mnc = ue->serving_plmn.mnc;
+			obs.mnc_digits = ue->serving_plmn.mnc_digits;
+		}
+		obs.pci = ESP_SDR_DL_PCI;
+		obs.dl_khz = cell_dl_mhz * 1000;
+		lte_ue_monitor_emit(ue, &obs);
+		obs = monitor_obs(LTE_MONITOR_OBS_ATTACH_REQUEST);
+		obs.local = 1;
+		lte_ue_monitor_emit(ue, &obs);
+	}
 	/* The first TA deadline, latched before the replies' PDUs move sn_done_tx. */
 	dl->ta_deadline = setup->sn_done_tx ?
 		(uint16_t)(setup->sn_done_tx + dl_ta_after_tx_ms + dl_ta_timer_ms) : 0;
@@ -1173,6 +1289,7 @@ SDR_NOINLINE void rach_dl_session(struct lte_ue *ue, struct rach_setup_uplink *s
 		int n = s3_softsim_answer_srb1(pdu, size, rev, &msg, &auth, dl->reply, sizeof(dl->reply));
 		s3_lte_srb1_rx_pop(&dl->rx);
 		if (rev->nas || n == -ENODATA) rach_dl_nas_event(dl, &msg, n > 0 ? auth : dl_auth_none, n);
+		monitor_received(ue, rev, &msg, auth, n);
 		if (n <= 0) continue;
 		rach_dl_reply(ue, setup, dl, msg4, length, dl->reply, n, rev->reply, false);
 		memset(dl->reply, 0, sizeof(dl->reply)); /* RES */

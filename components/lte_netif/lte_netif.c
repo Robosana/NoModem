@@ -513,6 +513,7 @@ static esp_err_t bring_up(const struct lte_netif_config *c)
 		ESP_LOGE(TAG, "LTE start failed (%s)", lte_ue_err_text(err));
 		return ESP_FAIL;
 	}
+	(void)lte_ue_set_monitor(st.ue, c->monitor, c->monitor_arg);
 	const int ret = sdr_phy_worker_start_on(1 - RADIO_CORE);
 	if (ret != 0) {
 		ESP_LOGE(TAG, "PHY worker failed (%d)", ret);

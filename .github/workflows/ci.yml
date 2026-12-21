@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [cell_scan, lte_sockets, mhz20]
+        app: [cell_scan, lte_sockets, mhz20, sentinel]
     steps:
       - uses: actions/checkout@v4
       - name: "Build apps/${{ matrix.app }} (esp32s3)"
@@ -37,3 +37,18 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Imain tests/candidates_test.c -o "$RUNNER_TEMP/candidates"
           "$RUNNER_TEMP/candidates"
+      - name: "lte_monitor: heuristic state machines"
+        working-directory: components/lte_monitor
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Iinclude lte_monitor.c tests/monitor_test.c -o "$RUNNER_TEMP/monitor"
+          "$RUNNER_TEMP/monitor"
+      - name: "lte_monitor: RRC/NAS parser fields"
+        working-directory: components/lte_ue
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -I. \
+            s3_lte_dl.c s3_lte_nas.c tests/monitor_parse_test.c -Wl,--gc-sections \
+            -o "$RUNNER_TEMP/monitor_parse"
+          "$RUNNER_TEMP/monitor_parse"
+      - name: "sentinel: host dashboard"
+        working-directory: tools/sentinel
+        run: python3 -m unittest -v test_sentinel.py

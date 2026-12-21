@@ -56,6 +56,14 @@ enum { setup_shift_lead_us = 800, setup_dmrs_us = 450, setup_reply_grants = 600,
 struct lte_ue {
 	lte_out_fn out;
 	void *out_arg;
+	lte_ue_monitor_fn monitor;
+	void *monitor_arg;
+	/* SIB1's first PLMN, for monitor observations (valid once system information was read). */
+	struct {
+		bool valid;
+		uint16_t mcc, mnc;
+		uint8_t mnc_digits;
+	} serving_plmn;
 	/* The eNodeB's answers to a DTX per retransmission k = 1..4, kept across attempts. */
 	struct setup_nar_votes {
 		uint8_t dci[4], nack[4];
@@ -117,6 +125,12 @@ struct lte_ue {
 		uint16_t end, t0, until;
 	} attach_gate;
 };
+
+/* The monitor callback is optional; the observation is valid for the call only. */
+static inline void lte_ue_monitor_emit(struct lte_ue *ue, const struct lte_monitor_observation *obs)
+{
+	if (ue && ue->monitor && obs) ue->monitor(ue->monitor_arg, obs);
+}
 
 struct lte_ue *lte_ue_get(void);
 /* One sign-in: runs the access chain (new RACH tries after a dead one), judges the facts into ue->status. */

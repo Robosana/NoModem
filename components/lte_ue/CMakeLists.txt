@@ -14,7 +14,7 @@ idf_component_register(SRCS "lte_ue_api.c" "lte_ue_access.c" "lte_ue_setup.c" "l
                        # ".": the apps' attach and the netif's bring-up use the private headers.
                        INCLUDE_DIRS "include" "."
                        PRIV_INCLUDE_DIRS "${uicc}/include" "${uicc}/src/softsim"
-                       REQUIRES lte_phy esp_sdr sdr_os phy10
+                       REQUIRES lte_phy esp_sdr sdr_os phy10 lte_monitor
                        PRIV_REQUIRES board_xtal) # crystal setting 0 (auto): the scanner's stored value
 
 # The ported code casts between pointer types.

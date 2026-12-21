@@ -50,6 +50,7 @@ int s3_lte_nas_parse(const uint8_t *nas, size_t size, struct s3_lte_nas_dl *msg)
 		break;
 	case S3_LTE_EMM_IDENTITY_REQUEST:
 		if (size < 3) return -EBADMSG;
+		msg->identity_type = plain[2] & 0x07U;
 		break;
 	case S3_LTE_EMM_SECURITY_MODE_COMMAND:
 		/* Algorithms, NAS KSI, replayed UE security capabilities (LV, 2-5 octets), optional IEs. */
@@ -766,10 +767,14 @@ int s3_lte_srb1_answer(struct s3_lte_srb1_session *s, const struct s3_softsim_pr
 		n = rrc_reconfiguration(s, profile, sequence, rrc, rrc_size, ev, msg, &code, out,
 					capacity);
 		break;
-	case S3_LTE_RRC_DL_CONNECTION_RELEASE:
+	case S3_LTE_RRC_DL_CONNECTION_RELEASE: {
+		struct s3_lte_rrc_release release;
+		if (s3_lte_rrc_connection_release(rrc, rrc_size, &release) == 0)
+			ev->redirect = release.redirect;
 		s3_lte_as_sec_clear(&s->as);
 		n = 0;
 		break;
+	}
 	default:
 		n = -ENOTSUP;
 		break;

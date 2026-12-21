@@ -81,6 +81,8 @@ struct lte_netif_config {
 	int32_t xtal_ppb;		/* the board's crystal correction, parts per billion (LTE_NETIF_CONFIG_DEFAULT: the stored or set value) */
 	lte_ue_trace_fn trace;		/* the radio's developer lines: NULL = to the console */
 	void *trace_arg;
+	lte_ue_monitor_fn monitor;	/* optional RRC/NAS control-plane observations (no user traffic) */
+	void *monitor_arg;
 	uint8_t retry_fast;		/* after every this many failed sign-ins in a row the library waits once; the
 					 * others are followed by a new sign-in at once. 0: the menuconfig value (10) */
 	uint16_t retry_wait_s;		/* that wait, in seconds; 0: the menuconfig value (10) */

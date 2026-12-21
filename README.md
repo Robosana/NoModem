@@ -300,6 +300,7 @@ NoModem has no token or coin. Any crypto using its name isn't mine.
 - [Getting started](docs/getting-started.md): what to buy, build, flash, your cell, troubleshooting.
 - [How it works](docs/how-it-works.md): the parts and how a connection is set up.
 - [Sockets over LTE](docs/sockets.md): the API (`lte_netif_*`), events and limits for your own app.
+- [NoModem Sentinel](docs/sentinel.md): an experimental, attached-UE subset of Rayhunter's control-plane checks, with a host dashboard. Not a passive hotspot replacement.
 - [Roadmap](docs/roadmap.md): what comes next.
 
 <details>
@@ -330,8 +331,10 @@ NoModem has no token or coin. Any crypto using its name isn't mine.
 | `apps/cell_scan` | The cell scanner (receive only, no SIM): the default firmware |
 | `apps/lte_sockets` | Example: 10 MHz, DNS + UDP + TCP |
 | `apps/mhz20` | Test console for the 20 MHz cell |
+| `apps/sentinel` | Experimental Rayhunter-style control-plane monitor (attached UE, lab only) |
 | `components/lte_netif` | The network interface: the only API an app needs |
 | `components/lte_ue` | LTE protocol stack (connection, session, NAS, RRC, PDCP, SoftSIM) |
+| `components/lte_monitor` | Pure-C Rayhunter-inspired heuristic state machines (host-tested) |
 | `components/lte_phy` | LTE signal processing, shared |
 | `components/phy10` | LTE signal processing, 10 MHz |
 | `components/lte20` | LTE signal processing, 20 MHz (experimental) |
@@ -339,6 +342,7 @@ NoModem has no token or coin. Any crypto using its name isn't mine.
 | `components/sdr_os` | Tasks and console glue |
 | `components/board_xtal` | The board's crystal correction, kept in flash |
 | `docs/flash` | Browser flashing page for the scanner |
+| `tools/sentinel/` | Host dashboard and tests for Sentinel's JSON lines |
 | `scripts/` | SoftSIM loader, table generators (`cell_tables.c`: your cell's tables), `lab/`: board test scripts |
 | `third_party/` | Copied files from srsRAN, esp-dsp, esp-sdr, onomondo-uicc |
 | `private/` | Your lab's cell settings and SoftSIM: example values here, yours stay unpublished ([how](docs/getting-started.md#the-private-folder)) |

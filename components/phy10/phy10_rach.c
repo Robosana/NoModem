@@ -247,10 +247,13 @@ int rach_apply_system_info(struct lte_ue *ue, struct rach_options *options)
 	int ret = rach_tune(ue, "DL", cell_dl_mhz);
 	if (ret == 0) ret = s3_lte_read_system_info(ue, &info);
 	if (ret != 0) return ret;
-	/* Serving network id for K_ASME: the first (selected) PLMN of SIB1. */
-	if (info.sib1.mcc >= 0) {
+	/* Serving network id for K_ASME: the first (selected) PLMN of SIB1. */	if (info.sib1.mcc >= 0) {
 		(void)s3_softsim_set_serving_plmn((unsigned)info.sib1.mcc, (unsigned)info.sib1.mnc,
 						  (unsigned)info.sib1.mnc_digits);
+		ue->serving_plmn.valid = true;
+		ue->serving_plmn.mcc = (uint16_t)info.sib1.mcc;
+		ue->serving_plmn.mnc = (uint16_t)info.sib1.mnc;
+		ue->serving_plmn.mnc_digits = (uint8_t)info.sib1.mnc_digits;
 	}
 	const struct esp_sdr_sib2_rach *cfg = &info.rach;
 	/* Any root sequence and unrestricted zone; PRACH configurations 0-15 (format 0). */

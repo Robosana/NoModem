@@ -148,6 +148,22 @@ struct s3_lte_rrc_smc {
 };
 int s3_lte_rrc_security_mode_command(const uint8_t *rrc, size_t size, struct s3_lte_rrc_smc *smc);
 
+/* RRCConnectionRelease: release cause and the redirectedCarrierInfo choice (TS 36.331). */
+enum s3_lte_redirect {
+	S3_LTE_REDIRECT_NONE = 0,
+	S3_LTE_REDIRECT_EUTRA,
+	S3_LTE_REDIRECT_GERAN,
+	S3_LTE_REDIRECT_UTRA,
+	S3_LTE_REDIRECT_CDMA2000,
+	S3_LTE_REDIRECT_OTHER,
+};
+struct s3_lte_rrc_release {
+	uint8_t transaction;
+	uint8_t cause;
+	uint8_t redirect;	/* enum s3_lte_redirect */
+};
+int s3_lte_rrc_connection_release(const uint8_t *rrc, size_t size, struct s3_lte_rrc_release *release);
+
 /* UECapabilityEnquiry-r8: bit k of *rats set when RAT-Type k is requested. */
 int s3_lte_rrc_ue_capability_enquiry(const uint8_t *rrc, size_t size, uint8_t *transaction,
 				     uint8_t *rats);
