@@ -49,6 +49,13 @@ jobs:
             s3_lte_dl.c s3_lte_nas.c tests/monitor_parse_test.c -Wl,--gc-sections \
             -o "$RUNNER_TEMP/monitor_parse"
           "$RUNNER_TEMP/monitor_parse"
+      - name: "lte_phy: SIB1 identity fields"
+        working-directory: components/lte_phy
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections \
+            -Itests/include -Iinclude -I. system_info.c tests/system_info_test.c \
+            -Wl,--gc-sections -o "$RUNNER_TEMP/system_info"
+          "$RUNNER_TEMP/system_info"
       - name: "sentinel: host dashboard"
         working-directory: tools/sentinel
         run: python3 -m unittest -v test_sentinel.py

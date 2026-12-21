@@ -1261,6 +1261,8 @@ SDR_NOINLINE void rach_dl_session(struct lte_ue *ue, struct rach_setup_uplink *s
 		}
 		obs.pci = ESP_SDR_DL_PCI;
 		obs.dl_khz = cell_dl_mhz * 1000;
+		obs.cell_id = ue->serving_plmn.cell_id;
+		obs.tac = ue->serving_plmn.tac;
 		lte_ue_monitor_emit(ue, &obs);
 		obs = monitor_obs(LTE_MONITOR_OBS_ATTACH_REQUEST);
 		obs.local = 1;

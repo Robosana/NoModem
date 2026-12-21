@@ -63,6 +63,8 @@ struct lte_ue {
 		bool valid;
 		uint16_t mcc, mnc;
 		uint8_t mnc_digits;
+		uint32_t cell_id;
+		uint16_t tac;
 	} serving_plmn;
 	/* The eNodeB's answers to a DTX per retransmission k = 1..4, kept across attempts. */
 	struct setup_nar_votes {

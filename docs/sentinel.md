@@ -107,6 +107,11 @@ cc -std=c11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -I. \
   s3_lte_dl.c s3_lte_nas.c tests/monitor_parse_test.c -Wl,--gc-sections \
   -o /tmp/monitor_parse_test && /tmp/monitor_parse_test
 
+cd ../lte_phy
+cc -std=c11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections \
+  -Itests/include -Iinclude -I. system_info.c tests/system_info_test.c \
+  -Wl,--gc-sections -o /tmp/system_info_test && /tmp/system_info_test
+
 cd ../../tools/sentinel
 python3 -m unittest -v test_sentinel.py
 ```

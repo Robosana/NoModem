@@ -33,7 +33,8 @@ int esp_sdr_sib1_parse(const uint8_t *sib1, int size, struct esp_sdr_sib1_cell *
 			cell.mnc_digits = digits;
 		}
 	}
-	rrc_read(&in, 16 + 28); /* trackingAreaCode, cellIdentity */
+	cell.tac = rrc_read(&in, 16);
+	cell.cell_id = rrc_read(&in, 28);
 	cell.barred = rrc_read(&in, 1) == 0;
 	rrc_read(&in, 2); /* intraFreqReselection and csg-Indication */
 	if (csg) rrc_read(&in, 27);

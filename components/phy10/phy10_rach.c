@@ -254,6 +254,8 @@ int rach_apply_system_info(struct lte_ue *ue, struct rach_options *options)
 		ue->serving_plmn.mcc = (uint16_t)info.sib1.mcc;
 		ue->serving_plmn.mnc = (uint16_t)info.sib1.mnc;
 		ue->serving_plmn.mnc_digits = (uint8_t)info.sib1.mnc_digits;
+		ue->serving_plmn.cell_id = info.sib1.cell_id;
+		ue->serving_plmn.tac = (uint16_t)info.sib1.tac;
 	}
 	const struct esp_sdr_sib2_rach *cfg = &info.rach;
 	/* Any root sequence and unrestricted zone; PRACH configurations 0-15 (format 0). */

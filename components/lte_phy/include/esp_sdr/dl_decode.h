@@ -120,6 +120,7 @@ struct esp_sdr_mib { int ok, nprb, phich_ext, phich_res, sfn, ports; };
 int esp_sdr_mib_decode(const uint32_t* words, int n, int start, struct esp_sdr_mib* mib);
 struct esp_sdr_sib1_cell {
 	int mcc, mnc, mnc_digits, nplmn, barred;
+	unsigned tac, cell_id;
 	unsigned si_period_frames, si_window_ms, si_value_tag;
 	bool tdd;
 };

@@ -1,0 +1,5 @@
+#ifndef SDKCONFIG_H_
+#define SDKCONFIG_H_
+#define CONFIG_LTE_PHY_ANY_CELL 0
+#define CONFIG_LTE_CELL_PCI 1
+#endif
