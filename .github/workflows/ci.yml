@@ -1,5 +1,5 @@
-# Checks every pull request (and main): the three apps build with ESP-IDF 6.1.1, and the host tests pass.
-# cell_scan's build also runs no_tx.cmake, so a receive-only scanner that links transmit code fails here.
+# Checks every pull request (and main): all apps build with ESP-IDF 6.1.1, and the host tests pass.
+# cell_scan and passive_sentinel also run no_tx.cmake, so a receive-only image that links transmit code fails here.
 # No lab builds, nothing from private/, no secrets: read-only.
 name: ci
 on:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [cell_scan, lte_sockets, mhz20, sentinel]
+        app: [cell_scan, lte_sockets, mhz20, sentinel, passive_sentinel]
     steps:
       - uses: actions/checkout@v4
       - name: "Build apps/${{ matrix.app }} (esp32s3)"
@@ -37,11 +37,22 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Imain tests/candidates_test.c -o "$RUNNER_TEMP/candidates"
           "$RUNNER_TEMP/candidates"
+      - name: "cell_scan: SIB1 identity and scheduling fields"
+        working-directory: apps/cell_scan
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Imain tests/sib1_test.c main/sib1.c -o "$RUNNER_TEMP/sib1"
+          "$RUNNER_TEMP/sib1"
       - name: "lte_monitor: heuristic state machines"
         working-directory: components/lte_monitor
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Iinclude lte_monitor.c tests/monitor_test.c -o "$RUNNER_TEMP/monitor"
           "$RUNNER_TEMP/monitor"
+      - name: "lte_passive: SIM-less anomaly engine"
+        working-directory: components/lte_passive
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Iinclude lte_passive.c tests/passive_test.c \
+            -o "$RUNNER_TEMP/passive"
+          "$RUNNER_TEMP/passive"
       - name: "lte_monitor: RRC/NAS parser fields"
         working-directory: components/lte_ue
         run: |

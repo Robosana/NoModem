@@ -42,6 +42,23 @@ class SentinelStateTest(unittest.TestCase):
         self.assertEqual(snap["alert_count"], 1)
         self.assertEqual(snap["alerts"][-1]["data"]["message"], "2G redirect")
 
+    def test_passive_lines_and_mode(self):
+        state = SentinelState()
+        self.assertTrue(state.ingest_line(
+            'PASSIVE_STATUS {"mode":"passive","state":"learning","scan":1}\n'))
+        self.assertTrue(state.ingest_line(
+            'PASSIVE_OBS {"type":"cell","mode":"passive","khz":2140000,"pci":37,'
+            '"plmn":["310-260"],"sib_types":[3,5,7]}\n'))
+        self.assertTrue(state.ingest_line(
+            'PASSIVE_ALERT {"severity":"informational","severity_id":0,'
+            '"code":9,"name":"incomplete_sib","message":"short SIB chain"}\n'))
+        snap = state.snapshot()
+        self.assertEqual(snap["health"], "ok")
+        self.assertEqual(snap["status"]["mode"], "passive")
+        self.assertEqual(snap["observations"][0]["data"]["khz"], 2140000)
+        self.assertEqual(snap["alerts"][0]["data"]["name"], "incomplete_sib")
+        self.assertEqual(snap["alert_count"], 0)
+
     def test_jsonl_log_and_download(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sentinel.jsonl"

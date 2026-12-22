@@ -301,6 +301,7 @@ NoModem has no token or coin. Any crypto using its name isn't mine.
 - [How it works](docs/how-it-works.md): the parts and how a connection is set up.
 - [Sockets over LTE](docs/sockets.md): the API (`lte_netif_*`), events and limits for your own app.
 - [NoModem Sentinel](docs/sentinel.md): an experimental, attached-UE subset of Rayhunter's control-plane checks, with a host dashboard. Not a passive hotspot replacement.
+- [Passive Sentinel](docs/passive-sentinel.md): SIM-less, receive-only cell anomaly and broadcast-SI indicators.
 - [Roadmap](docs/roadmap.md): what comes next.
 
 <details>
@@ -332,7 +333,9 @@ NoModem has no token or coin. Any crypto using its name isn't mine.
 | `apps/lte_sockets` | Example: 10 MHz, DNS + UDP + TCP |
 | `apps/mhz20` | Test console for the 20 MHz cell |
 | `apps/sentinel` | Experimental Rayhunter-style control-plane monitor (attached UE, lab only) |
+| `apps/passive_sentinel` | SIM-less, receive-only cell anomaly and broadcast-SI monitor |
 | `components/lte_netif` | The network interface: the only API an app needs |
+| `components/lte_passive` | Pure-C SIM-less anomaly engine (host-tested) |
 | `components/lte_ue` | LTE protocol stack (connection, session, NAS, RRC, PDCP, SoftSIM) |
 | `components/lte_monitor` | Pure-C Rayhunter-inspired heuristic state machines (host-tested) |
 | `components/lte_phy` | LTE signal processing, shared |

@@ -1,0 +1,50 @@
+menu "Passive Sentinel"
+    config PASSIVE_SENTINEL_RX_ONLY
+        bool
+        default y
+        help
+            Marks this image as receive-only. It has no SIM or transmit path.
+
+    config PASSIVE_SENTINEL_BAND
+        int "Band to monitor (0: every supported FDD band)"
+        default 0
+        range 0 70
+
+    config PASSIVE_SENTINEL_INTERVAL_S
+        int "Delay between scans (seconds)"
+        default 30
+        range 0 3600
+
+    config PASSIVE_SENTINEL_LEARN_SCANS
+        int "Initial baseline scans"
+        default 1
+        range 1 10
+
+    config PASSIVE_SENTINEL_CONFIRM_SCANS
+        int "Sightings before a new cell raises an alert"
+        default 2
+        range 1 10
+
+    config PASSIVE_SENTINEL_MISSING_SCANS
+        int "Missed scans before a baseline cell is reported absent"
+        default 3
+        range 1 20
+
+    config PASSIVE_SENTINEL_SIGNAL_SPIKE_DB
+        int "Signal rise from baseline that raises an alert (dB)"
+        default 12
+        range 3 40
+
+    config PASSIVE_SENTINEL_STRONG_NEW_DB
+        int "New-cell signal margin over the strongest baseline cell (dB)"
+        default 10
+        range 3 40
+
+    config PASSIVE_SENTINEL_REPORT_OTHER_PLMNS
+        bool "Report new cells on previously unseen PLMNs"
+        default n
+
+    config PASSIVE_SENTINEL_IGNORE_TEST_PLMN
+        bool "Do not report test/reserved PLMNs (enable for lab cells)"
+        default y
+endmenu

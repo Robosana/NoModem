@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """NoModem Sentinel host dashboard.
 
-Reads the JSON lines printed by apps/sentinel (stdin by default), keeps a local
-JSONL log, and serves a small Rayhunter-like status page. Standard library only.
+Reads the JSON lines printed by apps/sentinel and apps/passive_sentinel (stdin by
+default), keeps a local JSONL log, and serves a small Rayhunter-like status page.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TextIO
 
-LINE_RE = re.compile(r"SENTINEL_(OBS|ALERT|STATUS)\s+(\{.*\})")
+LINE_RE = re.compile(r"(?:SENTINEL|PASSIVE)_(OBS|ALERT|STATUS)\s+(\{.*\})")
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -61,7 +62,8 @@ PAGE = """<!doctype html>
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function details(o) {
-  return ['plmn','identity','eea','eia','cause','redirect','pci','dl_khz','local']
+  return ['mode','phase','code','name','plmn','identity','eea','eia','cause','redirect','pci','khz',
+      'dl_khz','tac','cell_id','signal_db','snr_db','si_messages','sib_types','local']
     .filter(k => o[k] !== undefined && o[k] !== '' && o[k] !== 255)
     .map(k => `${k}=${o[k]}`).join(' ');
 }
@@ -72,7 +74,7 @@ async function refresh() {
   bar.style.background = s.health === 'alert' ? '#c62828' : s.health === 'ok' ? '#2e7d32' : '#78909c';
   document.getElementById('summary').textContent =
     `${s.health === 'alert' ? 'Suspicious event recorded' : s.health === 'ok' ? 'Monitoring; no alerts' :
-      'Waiting for the modem'} — state: ${s.status.state || 'unknown'}, ` +
+      'Waiting for the modem'} — ${s.status.mode ? s.status.mode + ': ' : ''}state: ${s.status.state || 'unknown'}, ` +
     `alerts: ${s.alert_count}, last input: ${s.last_seen || 'never'}`;
   const alerts = document.getElementById('alerts');
   alerts.replaceChildren(...s.alerts.slice().reverse().map(a => {
@@ -161,6 +163,9 @@ class SentinelState:
                 "connecting",
                 "monitoring",
                 "disconnected",
+                "learning",
+                "scanning",
+                "idle",
             }:
                 health = "ok"
             return {

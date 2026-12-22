@@ -19,9 +19,12 @@ int main(void)
 		return 1;
 	}
 	if (cell.mcc != 311 || cell.mnc != 480 || cell.mnc_digits != 3 || cell.tac != 1536 ||
-	    cell.cell_id != 1637658 || cell.barred) {
-		fprintf(stderr, "unexpected SIB1: PLMN %d-%d (%d digits), TAC %u, cell %u, barred %d\n",
-			cell.mcc, cell.mnc, cell.mnc_digits, cell.tac, cell.cell_id, cell.barred);
+	    cell.cell_id != 1637658 || cell.barred || cell.si_messages != 3 ||
+	    cell.sib_types != 0x138 || cell.si_value_tag != 29) {
+		fprintf(stderr, "unexpected SIB1: PLMN %d-%d (%d digits), TAC %u, cell %u, barred %d, "
+			"SI %u, SIBs 0x%lx, tag %u\n", cell.mcc, cell.mnc, cell.mnc_digits, cell.tac,
+			cell.cell_id, cell.barred, cell.si_messages, (unsigned long)cell.sib_types,
+			cell.si_value_tag);
 		return 1;
 	}
 	puts("system_info: SIB1 identity fields passed");

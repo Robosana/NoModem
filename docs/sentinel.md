@@ -42,9 +42,10 @@ can have legitimate network explanations.
 | RRCConnectionRelease redirects to GERAN (2G) | `connection_redirect_2g_downgrade` | High |
 | RRCConnectionRelease redirects to another RAT | `connection_redirect_2g_downgrade` | Informational |
 
-Not implemented: SIB6/7 priority downgrades, incomplete-SIB checks, handover/SCG variants of the null
-cipher check, and the optional no-NAS-messages watchdog. They need broadcast SI parsing or RRC fields
-that NoModem does not currently expose.
+Not implemented in this attached-UE monitor: SIB6/7 priority downgrades, incomplete-SIB checks,
+handover/SCG variants of the null cipher check, and the optional no-NAS-messages watchdog. They need
+broadcast SI parsing or RRC fields that NoModem does not currently expose. For SIM-less cell-history and
+SIB1 scheduling indicators, see [Passive Sentinel](passive-sentinel.md).
 
 ## Build and run (lab only)
 

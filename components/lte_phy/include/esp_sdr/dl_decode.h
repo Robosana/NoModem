@@ -122,6 +122,8 @@ struct esp_sdr_sib1_cell {
 	int mcc, mnc, mnc_digits, nplmn, barred;
 	unsigned tac, cell_id;
 	unsigned si_period_frames, si_window_ms, si_value_tag;
+	unsigned si_messages;
+	uint32_t sib_types;
 	bool tdd;
 };
 int esp_sdr_sib1_parse(const uint8_t* sib1, int nbytes, struct esp_sdr_sib1_cell* c);

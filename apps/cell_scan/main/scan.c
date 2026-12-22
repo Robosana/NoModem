@@ -41,6 +41,29 @@ int scan_band(int32_t khz)
 	return 0;
 }
 
+uint64_t scan_band_mask(int32_t khz)
+{
+	uint64_t mask = 0;
+	for (size_t i = 0; i < sizeof(bands) / sizeof(bands[0]); i++)
+		if (bands[i].band < 64 && khz >= bands[i].lo * 100 && khz <= bands[i].hi * 100)
+			mask |= 1ULL << bands[i].band;
+	return mask;
+}
+
+int scan_band_range(int band, int32_t *lo, int32_t *hi)
+{
+	for (size_t i = 0; i < sizeof(bands) / sizeof(bands[0]); i++) {
+		if (bands[i].band != band) continue;
+		int32_t first = bands[i].lo * 100, last = bands[i].hi * 100;
+		if (first < 1840000) first = 1840000;
+		if (last > 2780000) last = 2780000;
+		if (lo) *lo = first;
+		if (hi) *hi = last;
+		return 0;
+	}
+	return -1;
+}
+
 int scan_init(void)
 {
 	g_x0 = malloc(sizeof(float) * 4 * 1024);
@@ -264,30 +287,33 @@ static int by_khz(const void *a, const void *b)
 }
 
 /* Before each raster point: stop on a full table or on any key, and say so (the range header is already out). */
-static bool scan_stop(int32_t khz, int n, int max)
+static bool scan_stop(int32_t khz, int n, int max, bool *table_full)
 {
-	if (n >= max)
+	if (n >= max) {
+		*table_full = true;
 		P("scan: the cell table is full (%d cells): stopped at %ld.%ld MHz\n", max, (long)(khz / 1000),
 		  (long)(khz % 1000 / 100));
-	else if (sdr_console_getc() >= 0)
+	} else if (sdr_console_getc() >= 0) {
 		P("scan: stopped at %ld.%ld MHz (key pressed)\n", (long)(khz / 1000), (long)(khz % 1000 / 100));
-	else
+	} else {
 		return false;
+	}
 	return true;
 }
 
-int scan_run(const int32_t (*ranges)[2], int nranges, int shifts, struct cell *out, int max)
+int scan_run_ex(const int32_t (*ranges)[2], int nranges, int shifts, struct cell *out, int max,
+		struct scan_report *report)
 {
 	const int64_t t = esp_timer_get_time();
 	int n = 0, points = 0, unreachable = 0, uncaptured = 0;
-	bool stopped = false;
+	bool stopped = false, table_full = false;
 	while (sdr_console_getc() >= 0) { /* what is left of the command line */
 	}
 	for (int r = 0; r < nranges && !stopped; r++) {
 		P("scan: %ld.%ld - %ld.%ld MHz\n", (long)(ranges[r][0] / 1000), (long)(ranges[r][0] % 1000 / 100),
 		  (long)(ranges[r][1] / 1000), (long)(ranges[r][1] % 1000 / 100));
 		for (int32_t khz = ranges[r][0]; khz <= ranges[r][1]; khz += 100, points++) {
-			if ((stopped = scan_stop(khz, n, max))) break;
+			if ((stopped = scan_stop(khz, n, max, &table_full))) break;
 			if (tune_khz(khz) != 0) {
 				unreachable++;
 				continue;
@@ -323,7 +349,20 @@ int scan_run(const int32_t (*ranges)[2], int nranges, int shifts, struct cell *o
 	P("scan: %d points (%d not tunable), %d cells, %.0f s\n", points, unreachable, n,
 	  (double)(esp_timer_get_time() - t) / 1e6);
 	if (uncaptured) P("scan: %d points not searched: the radio returned no capture there\n", uncaptured);
+	if (report) {
+		report->stopped = stopped;
+		report->table_full = table_full;
+		report->tune_failures = unreachable;
+		report->capture_failures = uncaptured;
+		report->complete = !stopped && !unreachable && !uncaptured;
+		report->baseline_ok = !stopped;
+	}
 	return n;
+}
+
+int scan_run(const int32_t (*ranges)[2], int nranges, int shifts, struct cell *out, int max)
+{
+	return scan_run_ex(ranges, nranges, shifts, out, max, NULL);
 }
 
 int scan_xtal_measure(const struct cell *cells, int n, int32_t *ppb, int *which)

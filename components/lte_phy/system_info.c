@@ -43,7 +43,9 @@ int esp_sdr_sib1_parse(const uint8_t *sib1, int size, struct esp_sdr_sib1_cell *
 	if (level_offset) rrc_read(&in, 3);
 	if (fields & 4) rrc_read(&in, 6); /* p-Max */
 	rrc_read(&in, 6); /* freqBandIndicator */
+	static const uint8_t sib_number[16] = {3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18};
 	unsigned schedules = rrc_read(&in, 5) + 1;
+	cell.si_messages = schedules;
 	for (unsigned i = 0; i < schedules; i++) {
 		unsigned period = rrc_read(&in, 3);
 		if (period > 6) return -EBADMSG;
@@ -51,8 +53,13 @@ int esp_sdr_sib1_parse(const uint8_t *sib1, int size, struct esp_sdr_sib1_cell *
 		unsigned sibs = rrc_read(&in, 5);
 		for (unsigned j = 0; j < sibs; j++) {
 			bool extension = rrc_read(&in, 1);
-			if (extension && rrc_read(&in, 1)) return -ENOTSUP;
-			rrc_read(&in, extension ? 6 : 4);
+			if (extension) {
+				if (rrc_read(&in, 1)) return -ENOTSUP;
+				rrc_read(&in, 6);
+				continue;
+			}
+			unsigned type = rrc_read(&in, 4);
+			if (type < 16) cell.sib_types |= 1UL << sib_number[type];
 		}
 	}
 	if (cell.tdd) rrc_read(&in, 7);
