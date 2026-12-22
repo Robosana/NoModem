@@ -160,6 +160,7 @@ The radio side is always a lab cell connected to the operator's core network, ne
 | ✅ Standard `esp_netif`: your lwIP code works unchanged | |
 | ✅ Reconnects by itself when a link ends | |
 | 🧪 20 MHz cells: connects on most tries | |
+| | ✅ Passive Sentinel: repeated receive-only scans, cell-history and SIB1 anomaly alerts (experimental) |
 
 <sub>Scanner: proven on lab cells; receive-only runs with an antenna on real networks are in the board reports
 (issues #11, #20).</sub>

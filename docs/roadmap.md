@@ -17,6 +17,16 @@ antenna and a PC are enough.
 | Faster full scan | About 3000 points; the search per point could skip quiet points earlier | |
 | Re-measure the crystal while signed in | The connecting firmwares start from the stored value but do not store what they learn | |
 
+## Passive Sentinel (`apps/passive_sentinel`)
+
+| Item | Notes | |
+|---|---|---|
+| SIB3/SIB5/SIB6/SIB7 priority parsing | Compare LTE and legacy reselection priorities for real downgrade detection, instead of only noting SIB6/SIB7 presence | |
+| Scheduled-versus-acquired SI auditing | Acquire the SI messages SIB1 advertises and report missing or unexpected broadcasts | |
+| Persistent baseline profiles | Optional per-site baselines across resets, with explicit trust and privacy controls | |
+| Raw-SIB evidence | Keep the decoded fields and raw bytes behind an alert for independent review | |
+| Hardware validation | Run the no-SIM app on an ESP32-S3 with an antenna and report false positives and missed cells | good first issue (board report) |
+
 ## Connecting (lab only)
 
 | Item | Status |

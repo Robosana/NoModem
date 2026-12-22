@@ -51,3 +51,20 @@ A failed step just ends that try; the next try starts at once (with a pause afte
 | See the 10 MHz PHY steps | `components/phy10/` |
 | See the 20 MHz path | `apps/mhz20/main/attach20.c`, `components/lte20/` |
 | See the radio driver | `components/esp_sdr/include/esp_sdr/` |
+
+## Listening without a SIM
+
+Three apps use the receiver in different ways:
+
+| App | What it does | Transmits? | Needs |
+|---|---|---|---|
+| `apps/cell_scan` | One scan on demand: cells, signal, MIB/SIB1 identity | Never | A board |
+| `apps/passive_sentinel` | Repeated scans, a RAM-only baseline, cell-history and broadcast-SI anomaly alerts | Never | A board |
+| `apps/sentinel` | Attached-UE RRC/NAS checks (null cipher, redirects, identity requests) | Lab only | A SoftSIM and a controlled lab cell |
+
+Passive Sentinel reuses the scanner's PSS/SSS search, MIB/SIB1 decoding and crystal measurement. After each scan,
+`components/lte_passive` compares the cells with the baseline: identity and radio parameters, signal history,
+frequency-error outliers, SIB1 band/duplex consistency, and the SIB schedule. New cells need repeated sightings
+by default; partial scans do not age missing cells. The app prints `PASSIVE_OBS`, `PASSIVE_ALERT` and `PASSIVE_STATUS` JSON
+lines, which `tools/sentinel/sentinel.py` displays. See [Passive Sentinel](passive-sentinel.md) for the alert
+meanings and limits.

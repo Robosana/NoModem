@@ -58,6 +58,36 @@ board's flash (NVS) when it is new or moved by more than 1 ppm. The connecting f
 (below, "Crystal correction"). Flashing another firmware keeps it; erasing the whole flash removes it. A scan
 starts with a ±50 kHz search (any board), then narrows to ±15 kHz once the crystal is known.
 
+## With just a board: Passive Sentinel
+
+`apps/passive_sentinel` repeats the scanner's receive-only work and reports changes from a baseline: a new cell,
+a changed identity, a signal spike, a missing cell, or suspicious SIB1 scheduling. It needs no SIM, no SoftSIM and
+no lab cell, and its build refuses to link transmit code.
+
+```sh
+. ~/esp/esp-idf-v6.1.1/export.sh
+cd apps/passive_sentinel
+idf.py set-target esp32s3
+idf.py menuconfig                            # optional: Passive Sentinel (band, interval, thresholds)
+idf.py build flash monitor
+```
+
+The first complete scan is the trusted baseline by default, so start it at a fixed site you trust. A complete empty
+scan leaves an empty baseline and reports cells that appear later. A scan stopped early does not finish learning;
+a scan with tuning or capture gaps does not age missing cells. The baseline is RAM-only and is rebuilt after reset.
+
+The firmware prints `PASSIVE_OBS`, `PASSIVE_ALERT` and `PASSIVE_STATUS` JSON lines. To see them in the local
+standard-library dashboard, pipe the board's USB console to it from the repository root and open
+<http://127.0.0.1:8080>:
+
+```sh
+cat /dev/ttyACM0 | python3 tools/sentinel/sentinel.py --port 8080
+```
+
+A full all-band scan takes minutes; set `PASSIVE_SENTINEL_BAND` to one band for faster checks. The scanner is not a
+continuous receiver, so short transmissions can be missed. Alert meanings, example output, false-positive sources
+and tests: [Passive Sentinel](passive-sentinel.md).
+
 ## With a lab
 
 > **Lab use only.** Everything below assumes a shielded lab: the board cabled (through attenuators) to a test

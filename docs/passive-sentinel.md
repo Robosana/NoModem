@@ -8,6 +8,14 @@ It is not an IMSI-catcher proof. It cannot see other phones' dedicated RRC/NAS m
 security-mode commands, or connection-release redirects. Those checks remain the job of the attached-UE
 [NoModem Sentinel](sentinel.md) in a controlled lab, or Rayhunter on supported hardware.
 
+## Choosing the right monitor
+
+| You want | App | Needs |
+|---|---|---|
+| A one-off list of the cells in reach | `apps/cell_scan` | A board |
+| Repeated SIM-less cell-history and broadcast-SI anomaly indicators | `apps/passive_sentinel` | A board |
+| Attached-UE RRC/NAS checks: identity requests, null cipher, redirects | `apps/sentinel` | A SoftSIM and a controlled lab cell |
+
 ## What it detects
 
 Passive Sentinel combines two kinds of evidence:
@@ -43,6 +51,17 @@ priorities against SIB6/SIB7 legacy priorities, so it does not claim Rayhunter's
 An alert is not proof of surveillance. New cells, changed parameters, and disappearances are normal when moving,
 during network maintenance, or in areas with overlapping coverage. Start the baseline only in a location you
 trust, and prefer a fixed site.
+
+Common benign explanations:
+
+| Observation | What else can cause it |
+|---|---|
+| New or missing cell | Coverage changes, maintenance, a new sector, movement, obstruction, or a partial scan |
+| Identity changed | Network replanning, a shared site, or a bad SIB1 decode |
+| Signal spike | Antenna movement, propagation changes, or receiver gain changes |
+| SIB6/SIB7 present | Normal 2G/3G reselection information; this is informational on its own |
+| Clock outlier | Weak-signal estimation error, interference, or a genuine clock difference |
+| Band/duplex mismatch | Overlapping band allocations are handled, but malformed or unsupported SIB1 fields can still mislead |
 
 ## Build and run
 
@@ -98,6 +117,21 @@ learned as normal.
 
 **Privacy:** observations contain PLMN, TAC, cell identity, and frequency, which can reveal your location. Keep
 logs local and redact them before sharing.
+
+## Example output
+
+Example values, from a fixed site:
+
+```text
+PASSIVE_STATUS {"mode":"passive","state":"learning","scan":1,"cells":2,"baseline":2,"alerts":0,"complete":true}
+PASSIVE_OBS {"type":"cell","mode":"passive","phase":"learning","scan":1,"khz":2140000,"pci":37,"band":1,"prb":50,"ports":2,"tdd":false,"signal_db":-47.8,"snr_db":9.6,"ppb":9636,"xtal_ok":true,"sib1":true,"plmn":["310-260"],"tac":100,"cell_id":1234,"barred":false,"sib_band":1,"sib_tdd":false,"si_messages":3,"si_value_tag":29,"sib_types":[3,4,5,8]}
+PASSIVE_STATUS {"mode":"passive","state":"monitoring","scan":2,"cells":2,"baseline":2,"alerts":0,"complete":true}
+PASSIVE_ALERT {"severity":"high","severity_id":3,"code":4,"name":"identity_changed","message":"Cell at 2140.000 MHz PCI 37 changed identity: 310-260 TAC 100 cell 1234 -> 310-260 TAC 100 cell 9999","khz":2140000,"pci":37,"tac":100,"cell_id":9999,"signal_db":-47.8}
+```
+
+`complete:false` means the scan had tuning or capture gaps; positive sightings still count, but missing-cell
+accounting is paused. `baseline` is the number of trusted cells, and `alerts` is the total including informational
+ones. The dashboard's alert count includes only low, medium and high severity.
 
 ## Tests
 
